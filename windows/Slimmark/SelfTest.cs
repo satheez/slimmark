@@ -1,4 +1,5 @@
 using System.Text;
+using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Slimmark.Core;
@@ -133,6 +134,30 @@ public static class SelfTest
         var tamil = Path.Combine(folder, "படம்.jpg");
         File.Copy(jpg, tamil, true);
         Check("tamil-name", tamil, s => s, "jpeg");
+
+        // A picture pasted or dropped without a file keeps its own bytes, so its size is the real one.
+        var jpgBytes = File.ReadAllBytes(jpg);
+        var pngBytes = File.ReadAllBytes(png);
+        void Expect(string label, bool good, string detail)
+        {
+            Note((good ? "✓ " : "✗ ") + $"{label}: {detail}");
+            if (!good) ok = false;
+        }
+        var jfif = new DataObject();
+        jfif.SetData("JFIF", new MemoryStream(jpgBytes));
+        var keptJpeg = Incoming.Picture(jfif);
+        Expect("paste-jpeg", keptJpeg is { Ext: "jpg" } k1 && k1.Data.SequenceEqual(jpgBytes),
+            $"{Formatting.Bytes(jpgBytes.Length)} in, {Formatting.Bytes(keptJpeg?.Data.Length ?? 0)} as {keptJpeg?.Ext ?? "nothing"}");
+        var pngData = new DataObject();
+        pngData.SetData("PNG", new MemoryStream(pngBytes));
+        var keptPng = Incoming.Picture(pngData);
+        Expect("paste-png", keptPng is { Ext: "png" } k2 && k2.Data.SequenceEqual(pngBytes),
+            $"{Formatting.Bytes(pngBytes.Length)} in, {Formatting.Bytes(keptPng?.Data.Length ?? 0)} as {keptPng?.Ext ?? "nothing"}");
+        var wrong = new DataObject();
+        wrong.SetData("JFIF", new MemoryStream(pngBytes));
+        Expect("paste-mislabelled", Incoming.Picture(wrong) == null, "PNG bytes labelled as JPEG are not kept");
+        var drop = new DataObject(DataFormats.FileDrop, new[] { jpg });
+        Expect("drop-file", Incoming.Files(drop).SequenceEqual(new[] { jpg }), Path.GetFileName(jpg));
 
         // Saving uses the shared naming rules.
         var name = Naming.OutputName("photo.jpg", "-min", "jpg", ["photo-min.jpg"], ExistingPolicy.Number);

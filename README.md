@@ -52,7 +52,7 @@ The pictures in these screenshots are drawn by [`scripts/make-samples.py`](scrip
 ### Add images any way you like
 
 - **Drop** images or whole folders on the window, or on the app's icon.
-- **Paste** an image you copied from a browser or a screenshot tool (⇧⌘V on a Mac, Ctrl+V on Windows).
+- **Paste** an image you copied from a browser or a screenshot tool (⇧⌘V on a Mac, Ctrl+V on Windows). A picture that arrives as a JPEG, PNG or WebP keeps its own bytes, so the size you see is its real size. Only a bare screen copy is saved as a PNG first.
 - **Choose** files with Add (⌘O or Ctrl+O).
 - **Open with Slimmark** from Finder or File Explorer.
 - Up to 1,000 images at a time. Slimmark starts compressing straight away, several at once, using all but one of your processor's cores.

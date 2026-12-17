@@ -322,13 +322,13 @@ public partial class MainWindow : Window
 
     void Window_DragOver(object sender, DragEventArgs e)
     {
-        e.Effects = e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None;
+        e.Effects = Incoming.HasAnything(e.Data) ? DragDropEffects.Copy : DragDropEffects.None;
         e.Handled = true;
     }
 
     void Window_Drop(object sender, DragEventArgs e)
     {
-        if (e.Data.GetData(DataFormats.FileDrop) is string[] paths) model?.Add(paths);
+        model?.AddFrom(e.Data);
     }
 
     void DropZone_Click(object sender, MouseButtonEventArgs e)

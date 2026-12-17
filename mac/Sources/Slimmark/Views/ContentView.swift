@@ -39,7 +39,7 @@ struct ContentView: View {
             model.load(providers)
             return true
         }
-        .onPasteCommand(of: [.fileURL, .png, .tiff, .jpeg, .image]) { providers in model.load(providers) }
+        .onPasteCommand(of: [.fileURL, .png, .tiff, .jpeg, .image]) { _ in model.pasteFromClipboard() }
         .task {
             if let folder = ScreenshotTour.folder { await ScreenshotTour.run(into: folder) }
         }

@@ -370,24 +370,41 @@ public sealed class MainViewModel : Observable
         if (dialog.ShowDialog() == true) Add(dialog.FileNames);
     }
 
-    /// <summary>Files, or a picture, from the clipboard. A picture is saved as a PNG first.</summary>
+    /// <summary>Files, or a picture, from the clipboard. A picture keeps its own bytes when the clipboard
+    /// has them; only a bare bitmap is saved as a PNG first.</summary>
     public void Paste()
     {
-        if (Clipboard.ContainsFileDropList())
+        if (Clipboard.GetDataObject() is { } data && AddFrom(data)) return;
+        if (Clipboard.ContainsImage() && Clipboard.GetImage() is { } image)
         {
-            Add(Clipboard.GetFileDropList().Cast<string>());
-        }
-        else if (Clipboard.ContainsImage() && Clipboard.GetImage() is { } image)
-        {
-            var dir = Path.Combine(WorkDir, "pasted");
-            Directory.CreateDirectory(dir);
-            var n = Items.Count(i => i.Path.StartsWith(dir, StringComparison.OrdinalIgnoreCase)) + 1;
-            var path = Path.Combine(dir, n == 1 ? "Pasted image.png" : $"Pasted image {n}.png");
+            var path = Incoming.Destination(PastedDir(), "png");
             var encoder = new PngBitmapEncoder();
             encoder.Frames.Add(BitmapFrame.Create(image));
             using (var f = File.Create(path)) encoder.Save(f);
             Add([path]);
         }
+    }
+
+    /// <summary>Files, or a picture's own bytes, from a paste or a drop. False when there was neither.</summary>
+    public bool AddFrom(IDataObject data)
+    {
+        if (Incoming.Files(data) is { Length: > 0 } paths)
+        {
+            Add(paths);
+            return true;
+        }
+        if (Incoming.Picture(data) is not { } picture) return false;
+        var path = Incoming.Destination(PastedDir(), picture.Ext);
+        File.WriteAllBytes(path, picture.Data);
+        Add([path]);
+        return true;
+    }
+
+    string PastedDir()
+    {
+        var dir = Path.Combine(WorkDir, "pasted");
+        Directory.CreateDirectory(dir);
+        return dir;
     }
 
     public void Remove(IEnumerable<ImageItem> items)

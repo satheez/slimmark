@@ -109,6 +109,37 @@ enum SelfTest {
         check("png-to-jpeg", png, { $0.format = "jpeg" }, expect: "jpeg", smaller: false)
         if let heic { check("heic-to-jpeg", heic, { _ in }, expect: "jpeg", smaller: false) }
 
+        // A picture pasted or dropped without a file keeps its own bytes, so its size is the real one.
+        if let bytes = try? Data(contentsOf: jpg) {
+            let pb = NSPasteboard(name: NSPasteboard.Name("slimmark.self-test.\(UUID().uuidString)"))
+            defer { pb.releaseGlobally() }
+            func expect(_ label: String, _ good: Bool, _ detail: String) {
+                note((good ? "✓ " : "✗ ") + "\(label): \(detail)")
+                if !good { ok = false }
+            }
+
+            pb.clearContents()
+            pb.setData(bytes, forType: NSPasteboard.PasteboardType("public.jpeg"))
+            let jpeg = Incoming.read(pb).pictures.first
+            expect("paste-jpeg", jpeg?.ext == "jpg" && jpeg?.data == bytes,
+                   "\(Formatting.bytes(Int64(bytes.count))) in, \(Formatting.bytes(Int64(jpeg?.data.count ?? 0))) as \(jpeg?.ext ?? "nothing")")
+
+            pb.clearContents()
+            pb.writeObjects([jpg as NSURL])
+            let urls = Incoming.read(pb).files
+            expect("paste-file", urls.map(\.standardizedFileURL) == [jpg.standardizedFileURL], urls.map(\.lastPathComponent).joined(separator: ", "))
+
+            pb.clearContents()
+            if let tiff = NSImage(contentsOf: jpg)?.tiffRepresentation { pb.setData(tiff, forType: .tiff) }
+            let pixels = Incoming.read(pb).pictures.first
+            expect("paste-pixels", pixels?.ext == "png", "pixels saved as \(pixels?.ext ?? "nothing")")
+
+            let kind = Incoming.keptType(["com.apple.NSFilePromiseItemMetaData", "public.jpeg", "public.tiff"])
+            expect("drop-keeps-jpeg", kind?.ext == "jpg", "a dropped photo is read as \(kind?.id ?? "nothing")")
+            expect("drop-name", Incoming.cleanName("81254.jpg") == "81254" && Incoming.cleanName("../x") == nil,
+                   "81254.jpg is named \(Incoming.cleanName("81254.jpg") ?? "nothing")")
+        }
+
         // Saving uses the shared naming rules.
         let name = Naming.outputName(original: "photo.jpg", suffix: "-min", extension: "jpg", existing: ["photo-min.jpg"], policy: .number)
         note((name == "photo-min 2.jpg" ? "✓" : "✗") + " naming: \(name ?? "nil")")

@@ -5,6 +5,7 @@
 The first version, for Mac and Windows.
 
 - Drop images or folders, paste an image, or choose files. JPEG, PNG, WebP, AVIF, HEIC, TIFF, BMP and GIF.
+- A picture dropped or pasted without a file (from a browser, Photos or Preview) keeps its own format and bytes, so its original size is its real size and not the size of a PNG copy.
 - Compress everything at once, on all but one of the computer's cores, without uploading anything.
 - Presets: Smallest, Balanced, Best quality and Lossless, or your own settings.
 - Save as the same format, JPEG, PNG, WebP or AVIF, or let Slimmark pick the smallest that looks the same.

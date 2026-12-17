@@ -172,40 +172,43 @@ final class AppModel: ObservableObject {
         pump()
     }
 
-    /// Files and pictures from a drop or a paste.
+    /// Files and pictures from a drop. A file is added as it is; a picture with no file behind it
+    /// (from a browser, Photos or Preview) keeps its own bytes, so its size is the real one.
     func load(_ providers: [NSItemProvider]) {
         for provider in providers {
-            if provider.canLoadObject(ofClass: URL.self) {
-                _ = provider.loadObject(ofClass: URL.self) { url, _ in
+            let name = provider.suggestedName
+            if provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) {
+                provider.loadItem(forTypeIdentifier: UTType.fileURL.identifier) { item, _ in
+                    let url = (item as? URL) ?? (item as? Data).flatMap { URL(dataRepresentation: $0, relativeTo: nil) }
                     guard let url, url.isFileURL else { return }
                     Task { @MainActor in self.add([url]) }
                 }
+            } else if let kept = Incoming.keptType(provider.registeredTypeIdentifiers) {
+                provider.loadDataRepresentation(forTypeIdentifier: kept.id) { data, _ in
+                    guard let data, let picture = Incoming.picture(data: data, ext: kept.ext, name: name) else { return }
+                    Task { @MainActor in self.addPicture(picture) }
+                }
             } else if provider.hasItemConformingToTypeIdentifier(UTType.image.identifier) {
                 provider.loadDataRepresentation(forTypeIdentifier: UTType.image.identifier) { data, _ in
-                    guard let data else { return }
-                    Task { @MainActor in self.addPasted(data) }
+                    guard let data, let picture = Incoming.picture(data: data, ext: nil, name: name) else { return }
+                    Task { @MainActor in self.addPicture(picture) }
                 }
             }
         }
     }
 
     func pasteFromClipboard() {
-        let pb = NSPasteboard.general
-        if let urls = pb.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL], !urls.isEmpty {
-            add(urls)
-        } else if let data = pb.data(forType: .png) ?? pb.data(forType: .tiff) {
-            addPasted(data)
-        }
+        let (files, pictures) = Incoming.read(NSPasteboard.general)
+        if !files.isEmpty { add(files) }
+        pictures.forEach(addPicture)
     }
 
-    /// A pasted picture is saved as a PNG first, so it can be compressed like any file.
-    private func addPasted(_ data: Data) {
-        guard let rep = NSBitmapImageRep(data: data), let png = rep.representation(using: .png, properties: [:]) else { return }
+    /// A picture with no file is written to the work folder first, so it can be compressed like any file.
+    private func addPicture(_ picture: Incoming.Picture) {
         let dir = workDir.appendingPathComponent("pasted", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let n = items.filter { $0.url.path.hasPrefix(dir.path) }.count + 1
-        let url = dir.appendingPathComponent(n == 1 ? "Pasted image.png" : "Pasted image \(n).png")
-        guard (try? png.write(to: url)) != nil else { return }
+        let url = Incoming.destination(for: picture, in: dir)
+        guard (try? picture.data.write(to: url)) != nil else { return }
         add([url])
     }
 
