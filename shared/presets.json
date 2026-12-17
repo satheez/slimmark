@@ -1,0 +1,27 @@
+{
+  "default": "balanced",
+  "presets": [
+    {
+      "id": "smallest",
+      "settings": { "mode": "lossy", "quality": 62, "png": { "maxColors": 128, "dithering": 80 }, "webp": { "effort": 6 }, "avif": { "speed": 4 }, "jpeg": { "chroma": "420" } }
+    },
+    {
+      "id": "balanced",
+      "settings": { "mode": "lossy", "quality": 80, "png": { "maxColors": 0, "dithering": 100 }, "webp": { "effort": 4 }, "avif": { "speed": 6 }, "jpeg": { "chroma": "420" } }
+    },
+    {
+      "id": "best",
+      "settings": { "mode": "lossy", "quality": 92, "png": { "maxColors": 256, "dithering": 100 }, "webp": { "effort": 5 }, "avif": { "speed": 5 }, "jpeg": { "chroma": "444" } }
+    },
+    {
+      "id": "lossless",
+      "settings": { "mode": "lossless", "quality": 100, "png": { "maxColors": 0, "dithering": 100 }, "webp": { "effort": 5 }, "avif": { "speed": 6 }, "jpeg": { "chroma": "444" } }
+    }
+  ],
+  "limits": {
+    "maxFileMegabytes": 250,
+    "maxMegapixels": 100,
+    "maxBatch": 1000
+  },
+  "extensions": ["jpg", "jpeg", "jpe", "jfif", "png", "webp", "avif", "heic", "heif", "tif", "tiff", "bmp", "gif"]
+}

@@ -1,0 +1,431 @@
+<Window x:Class="Slimmark.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:Slimmark"
+        Title="Slimmark" Width="1320" Height="840" MinWidth="980" MinHeight="600"
+        WindowStartupLocation="CenterScreen" AllowDrop="True" Icon="Assets/AppIcon.ico"
+        Drop="Window_Drop" DragOver="Window_DragOver" PreviewKeyDown="Window_PreviewKeyDown" PreviewKeyUp="Window_PreviewKeyUp">
+    <Window.InputBindings>
+        <KeyBinding Key="O" Modifiers="Control" Command="{Binding AddCommand}" />
+        <KeyBinding Key="S" Modifiers="Control" Command="{Binding SaveAllCommand}" />
+        <KeyBinding Key="S" Modifiers="Control+Shift" Command="{Binding SaveZipCommand}" />
+        <KeyBinding Key="OemComma" Modifiers="Control" Command="{Binding ToggleSettingsCommand}" />
+    </Window.InputBindings>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="310" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Empty: one big place to drop images -->
+        <Border Grid.ColumnSpan="2" Margin="20,20,10,20" CornerRadius="18" BorderThickness="2"
+                BorderBrush="{StaticResource BrandPinkBrush}" Background="{StaticResource BrandSoftBrush}" Cursor="Hand"
+                Visibility="{Binding IsEmpty, Converter={StaticResource Visible}}" MouseLeftButtonUp="DropZone_Click">
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="520">
+                <Image Source="Assets/AppIcon.png" Width="96" Height="96" Margin="0,0,0,18" />
+                <TextBlock Text="{Binding L[drop.title]}" FontSize="24" FontWeight="SemiBold" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding L[drop.subtitle]}" Style="{StaticResource Secondary}" HorizontalAlignment="Center" TextAlignment="Center" Margin="0,6,0,0" />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,22,0,0">
+                    <Button Style="{StaticResource GradientButton}" Command="{Binding AddCommand}" Margin="0,0,10,0">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource Glyph}" Text="&#xE710;" Margin="0,0,8,0" />
+                            <TextBlock Text="{Binding L[drop.choose]}" />
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource SoftButton}" Command="{Binding PasteCommand}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource Glyph}" Text="&#xE77F;" Margin="0,0,8,0" />
+                            <TextBlock Text="{Binding L[toolbar.paste]}" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+                <TextBlock Text="{Binding L[drop.formats]}" Style="{StaticResource Caption}" HorizontalAlignment="Center" TextAlignment="Center" Margin="0,22,0,0" />
+                <TextBlock Text="{Binding L[drop.private]}" Style="{StaticResource Caption}" HorizontalAlignment="Center" TextAlignment="Center" Margin="0,4,0,0" />
+            </StackPanel>
+        </Border>
+
+        <!-- The list -->
+        <DockPanel Margin="16,16,8,12" Visibility="{Binding HasItems, Converter={StaticResource Visible}}">
+            <Grid DockPanel.Dock="Top" Margin="4,0,0,10">
+                <StackPanel>
+                    <TextBlock Text="{Binding L[queue.title]}" FontSize="20" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding CountText}" Style="{StaticResource Caption}" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <Button Style="{StaticResource IconButton}" Command="{Binding AddCommand}" ToolTip="{Binding L[toolbar.add]}" Margin="0,0,6,0">
+                        <TextBlock Style="{StaticResource Glyph}" Text="&#xE710;" />
+                    </Button>
+                    <Button Style="{StaticResource IconButton}" Command="{Binding PasteCommand}" ToolTip="{Binding L[toolbar.paste]}" Margin="0,0,6,0">
+                        <TextBlock Style="{StaticResource Glyph}" Text="&#xE77F;" />
+                    </Button>
+                    <Button Style="{StaticResource IconButton}" Command="{Binding ClearCommand}" ToolTip="{Binding L[toolbar.clear]}">
+                        <TextBlock Style="{StaticResource Glyph}" Text="&#xE74D;" />
+                    </Button>
+                </StackPanel>
+            </Grid>
+            <ListBox x:Name="Queue" ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}" BorderThickness="0" Background="Transparent"
+                     ItemContainerStyle="{StaticResource QueueItem}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                     SelectionMode="Extended" KeyDown="Queue_KeyDown">
+                <ListBox.ItemTemplate>
+                    <DataTemplate DataType="{x:Type local:ImageItem}">
+                        <Grid Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ListBox}}">
+                            <Grid.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem Header="{Binding PlacementTarget.Tag.L[queue.save], RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                              Command="{Binding PlacementTarget.Tag.SaveOneCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding}" />
+                                    <MenuItem Header="{Binding PlacementTarget.Tag.L[queue.copy], RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                              Command="{Binding PlacementTarget.Tag.CopyCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding}" />
+                                    <MenuItem Header="{Binding PlacementTarget.Tag.RevealLabel, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                              Command="{Binding PlacementTarget.Tag.RevealCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding}" />
+                                    <Separator />
+                                    <MenuItem Header="{Binding PlacementTarget.Tag.L[queue.remove], RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                              Command="{Binding PlacementTarget.Tag.RemoveCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding}" />
+                                </ContextMenu>
+                            </Grid.ContextMenu>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="46" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Border Width="42" Height="42" CornerRadius="8" ClipToBounds="True" Background="{DynamicResource ControlFillColorSecondaryBrush}">
+                                <Grid>
+                                    <TextBlock Style="{StaticResource Glyph}" Text="&#xE91B;" HorizontalAlignment="Center" Opacity="0.5" />
+                                    <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" />
+                                </Grid>
+                            </Border>
+                            <StackPanel Grid.Column="1" Margin="10,0,6,0" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Path}" />
+                                <TextBlock Text="{Binding Detail}" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" ToolTip="{Binding Detail}" />
+                            </StackPanel>
+                            <Grid Grid.Column="2" VerticalAlignment="Center">
+                                <ProgressBar IsIndeterminate="True" Width="34" Visibility="{Binding IsBusy, Converter={StaticResource Visible}}" />
+                                <Border Style="{StaticResource Pill}" Margin="0" Background="{StaticResource BrandSoftBrush}" BorderThickness="0"
+                                        Visibility="{Binding IsDone, Converter={StaticResource Visible}}">
+                                    <TextBlock Text="{Binding Change}" FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource BrandPinkBrush}" />
+                                </Border>
+                                <TextBlock Style="{StaticResource Glyph}" Text="&#xE73E;" Opacity="0.6" Visibility="{Binding IsKept, Converter={StaticResource Visible}}" />
+                                <TextBlock Style="{StaticResource Glyph}" Text="&#xEA39;" Foreground="{StaticResource DangerBrush}" Visibility="{Binding IsError, Converter={StaticResource Visible}}" />
+                            </Grid>
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </DockPanel>
+
+        <!-- Compare -->
+        <Border Grid.Column="1" Style="{StaticResource Card}" Margin="8,16,8,12" Padding="0"
+                Visibility="{Binding HasItems, Converter={StaticResource Visible}}">
+            <DockPanel>
+                <Grid DockPanel.Dock="Top" Margin="14,12,14,8">
+                    <Border Style="{StaticResource SegmentBar}">
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton Style="{StaticResource Segment}" GroupName="Compare" Content="{Binding L[compare.split]}"
+                                         IsChecked="{Binding CompareMode, Converter={StaticResource Equals}, ConverterParameter=split}" />
+                            <RadioButton Style="{StaticResource Segment}" GroupName="Compare" Content="{Binding L[compare.sideBySide]}"
+                                         IsChecked="{Binding CompareMode, Converter={StaticResource Equals}, ConverterParameter=side}" />
+                            <RadioButton Style="{StaticResource Segment}" GroupName="Compare" Content="{Binding L[compare.flip]}"
+                                         IsChecked="{Binding CompareMode, Converter={StaticResource Equals}, ConverterParameter=flip}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource SegmentBar}" HorizontalAlignment="Right">
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton x:Name="FitButton" Style="{StaticResource Segment}" GroupName="Zoom" Content="{Binding L[compare.fit]}" IsChecked="True" Checked="Zoom_Changed" />
+                            <RadioButton x:Name="ActualButton" Style="{StaticResource Segment}" GroupName="Zoom" Content="{Binding L[compare.actual]}" Checked="Zoom_Changed" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- What the selected image's result looks like in numbers -->
+                <StackPanel DockPanel.Dock="Bottom" Margin="14,8,14,12">
+                    <WrapPanel x:Name="Stats" />
+                    <TextBlock x:Name="WarningsText" Style="{StaticResource Caption}" Margin="2,4,0,0" />
+                </StackPanel>
+
+                <Grid x:Name="StageArea" ClipToBounds="True" Margin="12,0" SizeChanged="Stage_SizeChanged">
+                    <TextBlock x:Name="StageMessage" Style="{StaticResource Secondary}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                               TextAlignment="Center" MaxWidth="420" />
+
+                    <!-- Split and flip: the two pictures on top of each other -->
+                    <ScrollViewer x:Name="Scroller" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Disabled">
+                        <Grid x:Name="Pair" HorizontalAlignment="Center" VerticalAlignment="Center" Cursor="SizeWE" Background="Transparent"
+                              MouseLeftButtonDown="Pair_MouseDown" MouseMove="Pair_MouseMove" MouseLeftButtonUp="Pair_MouseUp">
+                            <Image x:Name="OriginalImage" Stretch="Fill" RenderOptions.BitmapScalingMode="HighQuality" />
+                            <Image x:Name="CompressedImage" Stretch="Fill" RenderOptions.BitmapScalingMode="HighQuality" />
+                            <Canvas x:Name="Handle" IsHitTestVisible="False">
+                                <Rectangle x:Name="HandleLine" Width="2" Fill="White" />
+                                <Border x:Name="HandleKnob" Width="30" Height="30" CornerRadius="15" Background="White">
+                                    <Border.Effect>
+                                        <DropShadowEffect BlurRadius="8" Opacity="0.35" ShadowDepth="1" />
+                                    </Border.Effect>
+                                    <TextBlock Style="{StaticResource Glyph}" Text="&#xE8AB;" FontSize="12" Foreground="#5B21B6" HorizontalAlignment="Center" />
+                                </Border>
+                            </Canvas>
+                            <Border x:Name="LeftLabel" Style="{StaticResource Pill}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10" Background="#99000000" BorderThickness="0">
+                                <TextBlock Text="{Binding L[compare.original]}" Foreground="White" FontSize="12" />
+                            </Border>
+                            <Border x:Name="RightLabel" Style="{StaticResource Pill}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="10" Background="#99000000" BorderThickness="0">
+                                <TextBlock x:Name="RightLabelText" Text="{Binding L[compare.compressed]}" Foreground="White" FontSize="12" />
+                            </Border>
+                        </Grid>
+                    </ScrollViewer>
+
+                    <!-- Side by side -->
+                    <Grid x:Name="SideBySide" Visibility="Collapsed">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition />
+                            <ColumnDefinition />
+                        </Grid.ColumnDefinitions>
+                        <DockPanel Margin="0,0,6,0">
+                            <TextBlock DockPanel.Dock="Top" Text="{Binding L[compare.original]}" Style="{StaticResource Overline}" />
+                            <Image x:Name="SideOriginal" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
+                        </DockPanel>
+                        <DockPanel Grid.Column="1" Margin="6,0,0,0">
+                            <TextBlock DockPanel.Dock="Top" Text="{Binding L[compare.compressed]}" Style="{StaticResource Overline}" />
+                            <Grid>
+                                <Image x:Name="SideCompressed" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
+                                <TextBlock x:Name="SideMessage" Style="{StaticResource Secondary}" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" />
+                            </Grid>
+                        </DockPanel>
+                    </Grid>
+                </Grid>
+            </DockPanel>
+        </Border>
+
+        <!-- Settings -->
+        <Border Grid.Column="2" Width="350" Style="{StaticResource Card}" Margin="8,16,16,12" Padding="0"
+                Visibility="{Binding ShowSettings, Converter={StaticResource Visible}}">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="18,16,18,18">
+                    <Grid Margin="0,0,0,12">
+                        <TextBlock Text="{Binding L[settings.title]}" FontSize="20" FontWeight="SemiBold" />
+                        <Button Style="{StaticResource IconButton}" HorizontalAlignment="Right" Command="{Binding ToggleSettingsCommand}" ToolTip="{Binding L[settings.title]}">
+                            <TextBlock Style="{StaticResource Glyph}" Text="&#xE711;" FontSize="11" />
+                        </Button>
+                    </Grid>
+
+                    <TextBlock Text="{Binding PresetTitle, Converter={StaticResource Upper}}" Style="{StaticResource Overline}" />
+                    <ListBox ItemsSource="{Binding PresetChoices}" DisplayMemberPath="Label" SelectedValuePath="Id" SelectedValue="{Binding PresetId}"
+                             ItemContainerStyle="{StaticResource PresetItem}" BorderThickness="0" Background="Transparent" Margin="0,0,0,10"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ListBox.ItemsPanel>
+                    </ListBox>
+
+                    <StackPanel Style="{StaticResource Field}">
+                        <TextBlock Text="{Binding L[settings.mode], Converter={StaticResource Upper}}" Style="{StaticResource Overline}" />
+                        <Border Style="{StaticResource SegmentBar}">
+                            <StackPanel Orientation="Horizontal">
+                                <RadioButton Style="{StaticResource Segment}" GroupName="Mode" Content="{Binding L[mode.lossy]}"
+                                             IsChecked="{Binding Mode, Converter={StaticResource Equals}, ConverterParameter=lossy}" />
+                                <RadioButton Style="{StaticResource Segment}" GroupName="Mode" Content="{Binding L[mode.lossless]}"
+                                             IsChecked="{Binding Mode, Converter={StaticResource Equals}, ConverterParameter=lossless}" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <StackPanel Style="{StaticResource Field}" Visibility="{Binding IsLossy, Converter={StaticResource Visible}}">
+                        <Grid>
+                            <TextBlock Text="{Binding L[settings.quality], Converter={StaticResource Upper}}" Style="{StaticResource Overline}" />
+                            <TextBlock Text="{Binding QualityText}" HorizontalAlignment="Right" FontWeight="SemiBold" />
+                        </Grid>
+                        <Slider Minimum="1" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding Quality}" />
+                        <TextBlock Text="{Binding L[settings.qualityHelp]}" Style="{StaticResource Caption}" Margin="0,4,0,0" />
+                    </StackPanel>
+
+                    <StackPanel Style="{StaticResource Field}">
+                        <TextBlock Text="{Binding L[settings.format], Converter={StaticResource Upper}}" Style="{StaticResource Overline}" />
+                        <ComboBox ItemsSource="{Binding FormatChoices}" DisplayMemberPath="Label" SelectedValuePath="Id" SelectedValue="{Binding Format}" />
+                    </StackPanel>
+                    <StackPanel Style="{StaticResource Field}" Visibility="{Binding ShowBackground, Converter={StaticResource Visible}}">
+                        <TextBlock Text="{Binding L[settings.background]}" Style="{StaticResource Caption}" Margin="0,0,0,6" />
+                        <StackPanel Orientation="Horizontal">
+                            <Border Width="28" Height="28" CornerRadius="6" BorderThickness="1" Margin="0,0,8,0"
+                                    BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" Background="{Binding Background}" />
+                            <TextBox Width="110" Text="{Binding Background, UpdateSourceTrigger=LostFocus}" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <StackPanel Style="{StaticResource Field}">
+                        <TextBlock Text="{Binding L[settings.target], Converter={StaticResource Upper}}" Style="{StaticResource Overline}" />
+                        <ComboBox ItemsSource="{Binding TargetChoices}" DisplayMemberPath="Label" SelectedValuePath="Id" SelectedValue="{Binding TargetMode}" />
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0" Visibility="{Binding TargetMode, Converter={StaticResource Is}, ConverterParameter=size}">
+                            <TextBox Width="100" Text="{Binding TargetKb, UpdateSourceTrigger=LostFocus}" />
+                            <TextBlock Text="{Binding L[target.kb]}" VerticalAlignment="Center" Margin="8,0,0,0" />
+                        </StackPanel>
+                        <Grid Margin="0,8,0,0" Visibility="{Binding TargetMode, Converter={StaticResource Is}, ConverterParameter=reduction}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition />
+                                <ColumnDefinition Width="48" />
+                            </Grid.ColumnDefinitions>
+                            <Slider Minimum="5" Maximum="95" TickFrequency="5" IsSnapToTickEnabled="True" Value="{Binding TargetReduction}" />
+                            <TextBlock Grid.Column="1" Text="{Binding TargetReductionText}" HorizontalAlignment="Right" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </Grid>
+                        <TextBlock Text="{Binding L[target.help]}" Style="{StaticResource Caption}" Margin="0,4,0,0"
+                                   Visibility="{Binding HasTarget, Converter={StaticResource Visible}}" />
+                    </StackPanel>
+
+                    <StackPanel Style="{StaticResource Field}">
+                        <TextBlock Text="{Binding L[settings.resize], Converter={StaticResource Upper}}" Style="{StaticResource Overline}" />
+                        <ComboBox ItemsSource="{Binding ResizeChoices}" DisplayMemberPath="Label" SelectedValuePath="Id" SelectedValue="{Binding ResizeMode}" />
+                        <Grid Margin="0,8,0,0" Visibility="{Binding ResizeMode, Converter={StaticResource Is}, ConverterParameter=fit}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="{Binding L[resize.width]}" Style="{StaticResource Caption}" />
+                                <TextBox Text="{Binding ResizeWidth, UpdateSourceTrigger=LostFocus}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="{Binding L[resize.height]}" Style="{StaticResource Caption}" />
+                                <TextBox Text="{Binding ResizeHeight, UpdateSourceTrigger=LostFocus}" />
+                            </StackPanel>
+                        </Grid>
+                        <Grid Margin="0,8,0,0" Visibility="{Binding ResizeMode, Converter={StaticResource Is}, ConverterParameter=percent}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition />
+                                <ColumnDefinition Width="48" />
+                            </Grid.ColumnDefinitions>
+                            <Slider Minimum="5" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True" Value="{Binding ResizePercent}" />
+                            <TextBlock Grid.Column="1" Text="{Binding ResizePercentText}" HorizontalAlignment="Right" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </Grid>
+                        <TextBlock Text="{Binding L[resize.help]}" Style="{StaticResource Caption}" Margin="0,4,0,0" />
+                    </StackPanel>
+
+                    <StackPanel Style="{StaticResource Field}">
+                        <TextBlock Text="{Binding L[settings.metadata], Converter={StaticResource Upper}}" Style="{StaticResource Overline}" />
+                        <ComboBox ItemsSource="{Binding MetadataChoices}" DisplayMemberPath="Label" SelectedValuePath="Id" SelectedValue="{Binding Metadata}" />
+                        <TextBlock Text="{Binding L[metadata.help]}" Style="{StaticResource Caption}" Margin="0,4,0,0" />
+                    </StackPanel>
+
+                    <StackPanel Style="{StaticResource Field}">
+                        <TextBlock Text="{Binding L[settings.colorProfile], Converter={StaticResource Upper}}" Style="{StaticResource Overline}" />
+                        <ComboBox ItemsSource="{Binding ColorChoices}" DisplayMemberPath="Label" SelectedValuePath="Id" SelectedValue="{Binding ColorProfile}" />
+                    </StackPanel>
+
+                    <CheckBox Content="{Binding L[settings.keepOriginal]}" IsChecked="{Binding KeepOriginal}" Margin="0,0,0,14" />
+
+                    <Expander Header="{Binding L[settings.advanced]}" Margin="0,0,0,14">
+                        <StackPanel Margin="0,10,0,0">
+                            <TextBlock Text="{Binding L[jpeg.title], Converter={StaticResource Upper}}" Style="{StaticResource Overline}" />
+                            <CheckBox Content="{Binding L[jpeg.progressive]}" IsChecked="{Binding Progressive}" Margin="0,0,0,8" />
+                            <TextBlock Text="{Binding L[jpeg.chroma]}" Style="{StaticResource Caption}" />
+                            <ComboBox ItemsSource="{Binding ChromaChoices}" DisplayMemberPath="Label" SelectedValuePath="Id" SelectedValue="{Binding Chroma}" Margin="0,4,0,14" />
+
+                            <TextBlock Text="{Binding L[png.title], Converter={StaticResource Upper}}" Style="{StaticResource Overline}" />
+                            <TextBlock Text="{Binding L[png.colors]}" Style="{StaticResource Caption}" />
+                            <ComboBox ItemsSource="{Binding PngColorChoices}" DisplayMemberPath="Label" SelectedValuePath="Id" SelectedValue="{Binding PngColors}" Margin="0,4,0,8" />
+                            <TextBlock Text="{Binding L[png.dithering]}" Style="{StaticResource Caption}" />
+                            <Slider Minimum="0" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True" Value="{Binding Dithering}" Margin="0,4,0,8" />
+                            <TextBlock Text="{Binding L[png.level]}" Style="{StaticResource Caption}" />
+                            <Slider Minimum="1" Maximum="6" TickFrequency="1" IsSnapToTickEnabled="True" TickPlacement="BottomRight" Value="{Binding PngLevel}" Margin="0,4,0,14" />
+
+                            <TextBlock Text="{Binding L[webp.title], Converter={StaticResource Upper}}" Style="{StaticResource Overline}" />
+                            <TextBlock Text="{Binding L[webp.effort]}" Style="{StaticResource Caption}" />
+                            <Slider Minimum="0" Maximum="6" TickFrequency="1" IsSnapToTickEnabled="True" TickPlacement="BottomRight" Value="{Binding WebpEffort}" Margin="0,4,0,14" />
+
+                            <TextBlock Text="{Binding L[avif.title], Converter={StaticResource Upper}}" Style="{StaticResource Overline}" />
+                            <TextBlock Text="{Binding L[avif.speed]}" Style="{StaticResource Caption}" />
+                            <Slider Minimum="1" Maximum="10" TickFrequency="1" IsSnapToTickEnabled="True" TickPlacement="BottomRight" Value="{Binding AvifSpeed}" Margin="0,4,0,4" />
+                            <TextBlock Text="{Binding L[avif.help]}" Style="{StaticResource Caption}" Margin="0,0,0,12" />
+
+                            <Button Style="{StaticResource SoftButton}" Content="{Binding L[settings.reset]}" Command="{Binding ResetCommand}" HorizontalAlignment="Left" />
+                        </StackPanel>
+                    </Expander>
+
+                    <Separator Margin="0,0,0,14" />
+                    <TextBlock Text="{Binding L[settings.output]}" Style="{StaticResource SectionTitle}" />
+                    <StackPanel Style="{StaticResource Field}">
+                        <TextBlock Text="{Binding L[output.location], Converter={StaticResource Upper}}" Style="{StaticResource Overline}" />
+                        <ComboBox ItemsSource="{Binding LocationChoices}" DisplayMemberPath="Label" SelectedValuePath="Id" SelectedValue="{Binding Location}" />
+                        <Grid Margin="0,8,0,0" Visibility="{Binding Location, Converter={StaticResource Is}, ConverterParameter=folder}">
+                            <TextBlock Text="{Binding FolderText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,90,0" />
+                            <Button Style="{StaticResource SoftButton}" Content="{Binding L[location.choose]}" Command="{Binding ChooseFolderCommand}" HorizontalAlignment="Right" Padding="12,5" />
+                        </Grid>
+                    </StackPanel>
+                    <CheckBox Content="{Binding L[output.keepFolders]}" IsChecked="{Binding KeepFolders}" Margin="0,0,0,12" />
+                    <StackPanel Style="{StaticResource Field}">
+                        <TextBlock Text="{Binding L[output.suffix], Converter={StaticResource Upper}}" Style="{StaticResource Overline}" />
+                        <TextBox Text="{Binding Suffix, UpdateSourceTrigger=LostFocus}" />
+                    </StackPanel>
+                    <StackPanel Style="{StaticResource Field}">
+                        <TextBlock Text="{Binding L[output.existing], Converter={StaticResource Upper}}" Style="{StaticResource Overline}" />
+                        <ComboBox ItemsSource="{Binding ExistingChoices}" DisplayMemberPath="Label" SelectedValuePath="Id" SelectedValue="{Binding Existing}" />
+                    </StackPanel>
+                    <CheckBox Content="{Binding L[output.reveal]}" IsChecked="{Binding RevealAfterSave}" Margin="0,0,0,14" />
+
+                    <Separator Margin="0,0,0,14" />
+                    <StackPanel Style="{StaticResource Field}">
+                        <TextBlock Text="{Binding L[settings.language], Converter={StaticResource Upper}}" Style="{StaticResource Overline}" />
+                        <ComboBox ItemsSource="{Binding LanguageChoices}" DisplayMemberPath="Label" SelectedValuePath="Id" SelectedValue="{Binding Language}" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding EngineText}" Style="{StaticResource Caption}" />
+                    <TextBlock Text="{Binding L[about.license]}" Style="{StaticResource Caption}" />
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+
+        <!-- Bottom bar -->
+        <Border Grid.Row="1" Grid.ColumnSpan="3" Padding="20,12" BorderThickness="0,1,0,0"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" Background="{DynamicResource LayerFillColorDefaultBrush}">
+            <Grid>
+                <StackPanel VerticalAlignment="Center" Visibility="{Binding HasItems, Converter={StaticResource Visible}}">
+                    <StackPanel Visibility="{Binding IsBusy, Converter={StaticResource Visible}}">
+                        <TextBlock Text="{Binding WorkingText}" FontWeight="SemiBold" />
+                        <ProgressBar Width="260" HorizontalAlignment="Left" Margin="0,6,0,0" Maximum="1" Value="{Binding Progress, Mode=OneWay}" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Visibility="{Binding IsBusy, Converter={StaticResource NotVisible}}">
+                        <TextBlock Text="{Binding TotalText}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <Border Style="{StaticResource Pill}" Margin="12,0,0,0" Background="{StaticResource BrandSoftBrush}" BorderThickness="0">
+                            <TextBlock Text="{Binding SavedText}" FontWeight="SemiBold" Foreground="{StaticResource BrandPinkBrush}" />
+                        </Border>
+                    </StackPanel>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button Style="{StaticResource IconButton}" Command="{Binding ToggleSettingsCommand}" ToolTip="{Binding L[toolbar.settings]}" Margin="0,0,10,0">
+                        <TextBlock Style="{StaticResource Glyph}" Text="&#xE713;" />
+                    </Button>
+                    <Button Style="{StaticResource SoftButton}" Content="{Binding L[bottom.replace]}" Command="{Binding ReplaceCommand}" Margin="0,0,8,0" />
+                    <Button Style="{StaticResource SoftButton}" Content="{Binding L[bottom.saveZip]}" Command="{Binding SaveZipCommand}" Margin="0,0,10,0" />
+                    <Button Style="{StaticResource GradientButton}" Command="{Binding SaveAllCommand}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource Glyph}" Text="&#xE74E;" Margin="0,0,8,0" />
+                            <TextBlock Text="{Binding L[bottom.saveAll]}" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- A note after saving, or about a problem -->
+        <Border Grid.ColumnSpan="3" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,22" Padding="16,10" CornerRadius="12"
+                MaxWidth="760" Background="{DynamicResource SolidBackgroundFillColorQuarternaryBrush}" BorderThickness="1"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" Visibility="{Binding HasBanner, Converter={StaticResource Visible}}">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="18" Opacity="0.25" ShadowDepth="2" />
+            </Border.Effect>
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Style="{StaticResource Glyph}" Text="&#xE73E;" Foreground="{StaticResource SuccessBrush}" Margin="0,0,10,0"
+                           Visibility="{Binding BannerIsError, Converter={StaticResource NotVisible}}" />
+                <TextBlock Style="{StaticResource Glyph}" Text="&#xEA39;" Foreground="{StaticResource DangerBrush}" Margin="0,0,10,0"
+                           Visibility="{Binding BannerIsError, Converter={StaticResource Visible}}" />
+                <TextBlock Text="{Binding Banner}" TextWrapping="Wrap" MaxWidth="520" VerticalAlignment="Center" />
+                <Button Style="{StaticResource SoftButton}" Content="{Binding ShowSavedLabel}" Command="{Binding ShowSavedCommand}" Padding="10,4" Margin="12,0,0,0"
+                        Visibility="{Binding BannerHasFiles, Converter={StaticResource Visible}}" />
+                <Button Style="{StaticResource IconButton}" Command="{Binding DismissCommand}" Margin="8,0,0,0">
+                    <TextBlock Style="{StaticResource Glyph}" Text="&#xE711;" FontSize="10" />
+                </Button>
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>

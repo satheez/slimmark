@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- What the Windows app and its tests share: settings, presets, strings, file names and sizes,
+       and calls into the engine (slimmark_core.dll, built from ../../core by build.ps1). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Slimmark.Core</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Content Include="..\..\target\release\slimmark_core.dll" Link="slimmark_core.dll"
+             Condition="Exists('..\..\target\release\slimmark_core.dll')"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+  </ItemGroup>
+</Project>

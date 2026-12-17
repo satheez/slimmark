@@ -1,0 +1,15 @@
+[package]
+name = "slimmark-cli"
+description = "Command-line tool over Slimmark's engine, for checks and size and speed benchmarks."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "slimmark"
+path = "src/main.rs"
+
+[dependencies]
+slimmark-core = { path = "../core" }
+serde_json = "1"

@@ -1,0 +1,120 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  engine:
+    name: Engine and shared cases
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/check-shared.mjs
+      - run: sudo apt-get install -y nasm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+      - name: Engine tests
+        run: cargo test --workspace
+      - name: Formatting
+        run: cargo fmt --all -- --check
+      - name: Lint
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+  mac:
+    name: Mac app
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install nasm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Test and build
+        run: bash mac/build.sh --zip
+
+      - name: Check the app bundle
+        run: |
+          APP=mac/build/Slimmark.app
+          test -x "$APP/Contents/MacOS/Slimmark"
+          plutil -lint "$APP/Contents/Info.plist"
+          codesign --verify --deep --strict "$APP"
+          test -f "$APP/Contents/Resources/shared/presets.json"
+          test -f "$APP/Contents/Resources/shared/strings/ta.json"
+
+      - name: Self-test
+        timeout-minutes: 10
+        run: mac/build/Slimmark.app/Contents/MacOS/Slimmark --self-test "$RUNNER_TEMP/mac-self-test"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: slimmark-mac
+          path: dist/*.zip
+          retention-days: 14
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: slimmark-mac-self-test
+          path: ${{ runner.temp }}/mac-self-test/self-test.log
+          retention-days: 14
+          if-no-files-found: ignore
+
+  windows:
+    name: Windows app
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: choco install nasm -y --no-progress
+      - name: Put NASM on the path
+        shell: pwsh
+        run: Add-Content $env:GITHUB_PATH "C:\Program Files\NASM"
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Test and build
+        shell: pwsh
+        run: ./windows/build.ps1 -Zip
+
+      - name: Self-test
+        shell: pwsh
+        timeout-minutes: 10
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP "windows-self-test"
+          $p = Start-Process windows/out/x64/Slimmark.exe -ArgumentList "--self-test", "`"$dir`"" -PassThru -Wait
+          Get-Content (Join-Path $dir "self-test.log") -Encoding utf8 -ErrorAction SilentlyContinue
+          if ($p.ExitCode -ne 0) { throw "Self-test failed with exit code $($p.ExitCode)" }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: slimmark-windows
+          path: dist/*.zip
+          retention-days: 14
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: slimmark-windows-self-test
+          path: ${{ runner.temp }}/windows-self-test/self-test.log
+          retention-days: 14
+          if-no-files-found: ignore

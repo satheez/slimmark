@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="Slimmark.Core/Slimmark.Core.csproj" />
+  <Project Path="Slimmark.Tests/Slimmark.Tests.csproj" />
+  <Project Path="Slimmark/Slimmark.csproj" />
+</Solution>

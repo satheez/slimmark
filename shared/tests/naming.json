@@ -1,0 +1,17 @@
+{
+  "about": "Output file names. Both apps' tests run these cases.",
+  "cases": [
+    { "name": "photo.jpg", "suffix": "-min", "extension": "jpg", "existing": [], "policy": "number", "expected": "photo-min.jpg" },
+    { "name": "photo.JPG", "suffix": "-min", "extension": "webp", "existing": [], "policy": "number", "expected": "photo-min.webp" },
+    { "name": "photo.jpg", "suffix": "", "extension": "jpg", "existing": ["photo.jpg"], "policy": "number", "expected": "photo 2.jpg" },
+    { "name": "photo.jpg", "suffix": "-min", "extension": "jpg", "existing": ["photo-min.jpg", "photo-min 2.jpg"], "policy": "number", "expected": "photo-min 3.jpg" },
+    { "name": "photo.jpg", "suffix": "-min", "extension": "jpg", "existing": ["photo-min.jpg"], "policy": "replace", "expected": "photo-min.jpg" },
+    { "name": "photo.jpg", "suffix": "-min", "extension": "jpg", "existing": ["photo-min.jpg"], "policy": "skip", "expected": null },
+    { "name": "IMG_0001.HEIC", "suffix": "-min", "extension": "jpg", "existing": [], "policy": "number", "expected": "IMG_0001-min.jpg" },
+    { "name": "archive.tar.png", "suffix": "_small", "extension": "png", "existing": [], "policy": "number", "expected": "archive.tar_small.png" },
+    { "name": ".hidden", "suffix": "-min", "extension": "png", "existing": [], "policy": "number", "expected": ".hidden-min.png" },
+    { "name": "நிழற்படம்.png", "suffix": "-min", "extension": "png", "existing": [], "policy": "number", "expected": "நிழற்படம்-min.png" },
+    { "name": "a/b.png", "suffix": "-min", "extension": "png", "existing": [], "policy": "number", "expected": "b-min.png" },
+    { "name": "bad:name?.png", "suffix": "-min", "extension": "png", "existing": [], "policy": "number", "expected": "bad_name_-min.png" }
+  ]
+}
