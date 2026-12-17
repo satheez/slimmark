@@ -1123,6 +1123,7 @@ dependencies = [
  "exoquant",
  "image",
  "lcms2",
+ "lcms2-sys",
  "mozjpeg",
  "oxipng",
  "png 0.17.16",

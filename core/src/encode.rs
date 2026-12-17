@@ -183,8 +183,20 @@ fn png_lossy(img: &RgbaImage, quality: u8, s: &Settings, extras: &Extras) -> Res
         let mut wr = enc.write_header().map_err(|e| Error::encode(e.to_string()))?;
         wr.write_image_data(&indexed).map_err(|e| Error::encode(e.to_string()))?;
     }
-    optimise_png(&raw, s)
+    let lossy = optimise_png(&raw, s)?;
+    // Screenshots and drawings with a few thousand colours (soft text edges) can come out smaller
+    // without the palette, because dithering adds noise that compresses badly. Try that too.
+    if fits_palette(img, FLAT_COLORS) {
+        let exact = png_lossless(img, s, extras)?;
+        if exact.len() < lossy.len() {
+            return Ok(exact);
+        }
+    }
+    Ok(lossy)
 }
+
+/// Up to this many colours, a picture is a screenshot or a drawing rather than a photo.
+const FLAT_COLORS: usize = 8192;
 
 fn png_lossless(img: &RgbaImage, s: &Settings, extras: &Extras) -> Result<Vec<u8>> {
     let mut raw = Vec::new();
