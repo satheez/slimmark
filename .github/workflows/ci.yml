@@ -63,6 +63,29 @@ jobs:
         timeout-minutes: 10
         run: mac/build/Slimmark.app/Contents/MacOS/Slimmark --self-test "$RUNNER_TEMP/mac-self-test"
 
+      # README pictures: Slimmark compresses the sample pictures and saves a PNG of the window for each view.
+      - name: Render screenshots
+        continue-on-error: true
+        timeout-minutes: 10
+        run: |
+          SHOTS="$RUNNER_TEMP/mac-screenshots"
+          SLIMMARK_SCREENSHOTS="$SHOTS" SLIMMARK_SAMPLES="$PWD/docs/samples" \
+            mac/build/Slimmark.app/Contents/MacOS/Slimmark &
+          pid=$!
+          for _ in $(seq 1 420); do kill -0 "$pid" 2>/dev/null || break; sleep 1; done
+          kill "$pid" 2>/dev/null || true
+          cat "$SHOTS/screenshots.log" || true
+          ls -l "$SHOTS"
+          grep -q "^Done" "$SHOTS/screenshots.log"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: slimmark-mac-screenshots
+          path: ${{ runner.temp }}/mac-screenshots
+          retention-days: 14
+          if-no-files-found: ignore
+
       - uses: actions/upload-artifact@v4
         with:
           name: slimmark-mac
@@ -104,6 +127,29 @@ jobs:
           $p = Start-Process windows/out/x64/Slimmark.exe -ArgumentList "--self-test", "`"$dir`"" -PassThru -Wait
           Get-Content (Join-Path $dir "self-test.log") -Encoding utf8 -ErrorAction SilentlyContinue
           if ($p.ExitCode -ne 0) { throw "Self-test failed with exit code $($p.ExitCode)" }
+
+      - name: Render screenshots
+        shell: pwsh
+        continue-on-error: true
+        timeout-minutes: 10
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP "windows-screenshots"
+          $samples = Join-Path $PWD "docs/samples"
+          $p = Start-Process windows/out/x64/Slimmark.exe -ArgumentList "--screenshots", "`"$dir`"", "`"$samples`"" -PassThru -Wait
+          $log = Join-Path $dir "screenshots.log"
+          Get-Content $log -Encoding utf8 -ErrorAction SilentlyContinue
+          Get-ChildItem $dir -Filter *.png | Format-Table Name, Length
+          if ($p.ExitCode -ne 0 -or -not (Select-String -Path $log -Pattern "^Done" -Quiet)) { throw "Screenshots failed" }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: slimmark-windows-screenshots
+          path: |
+            ${{ runner.temp }}/windows-screenshots/*.png
+            ${{ runner.temp }}/windows-screenshots/*.log
+          retention-days: 14
+          if-no-files-found: ignore
 
       - uses: actions/upload-artifact@v4
         with:

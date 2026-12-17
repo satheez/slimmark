@@ -7,7 +7,7 @@ public partial class App : Application
 {
     public static MainViewModel? Model { get; private set; }
 
-    protected override void OnStartup(StartupEventArgs e)
+    protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
         var args = e.Args;
@@ -34,6 +34,11 @@ public partial class App : Application
             Shutdown();
         };
         window.Show();
+        if (args.Length >= 3 && args[0] == "--screenshots")
+        {
+            Shutdown(await Screenshots.Run(Model, window, args[1], args[2]));
+            return;
+        }
         // Images opened with Slimmark from File Explorer.
         if (args.Length > 0) Model.Add(args);
     }

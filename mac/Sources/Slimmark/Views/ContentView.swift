@@ -40,6 +40,9 @@ struct ContentView: View {
             return true
         }
         .onPasteCommand(of: [.fileURL, .png, .tiff, .jpeg, .image]) { providers in model.load(providers) }
+        .task {
+            if let folder = ScreenshotTour.folder { await ScreenshotTour.run(into: folder) }
+        }
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
                 Button { model.chooseFiles() } label: { Label(model.t("toolbar.add"), systemImage: "plus") }
