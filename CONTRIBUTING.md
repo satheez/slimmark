@@ -9,7 +9,8 @@
 | `shared/` | What both apps use: presets and limits (`presets.json`), text in English and Tamil (`strings/`), and test cases (`tests/`) |
 | `mac/` | The Mac app: Swift and SwiftUI, built with Swift Package Manager. It links the engine as a static library. |
 | `windows/` | The Windows app: C# and WPF on .NET 10. It loads the engine as `slimmark_core.dll`. |
-| `scripts/` | `check-shared.mjs` checks `shared/`; `make-icon.py` draws the app icon |
+| `scripts/` | `check-shared.mjs` checks `shared/`; `make-icon.py` draws the app icon; `make-samples.py` draws the sample pictures in `docs/samples` |
+| `docs/` | The sample pictures and the README screenshots. The Build workflow makes new screenshots each time; run **Actions > Update screenshots** to copy them into `docs/images`. |
 
 The rule: anything both apps must agree on goes in `shared/` or in the engine, with a test case. Both apps' tests run the cases in `shared/tests/`, so they can't drift apart.
 
