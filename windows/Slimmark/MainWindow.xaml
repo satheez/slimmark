@@ -122,8 +122,9 @@
         <Border Grid.Column="1" Style="{StaticResource Card}" Margin="8,16,8,12" Padding="0"
                 Visibility="{Binding HasItems, Converter={StaticResource Visible}}">
             <DockPanel>
-                <Grid DockPanel.Dock="Top" Margin="14,12,14,8">
-                    <Border Style="{StaticResource SegmentBar}">
+                <!-- The two bars sit side by side, and the zoom bar moves under the other when there isn't room. -->
+                <WrapPanel DockPanel.Dock="Top" Margin="14,12,14,8">
+                    <Border Style="{StaticResource SegmentBar}" Margin="0,0,10,4">
                         <StackPanel Orientation="Horizontal">
                             <RadioButton Style="{StaticResource Segment}" GroupName="Compare" Content="{Binding L[compare.split]}"
                                          IsChecked="{Binding CompareMode, Converter={StaticResource Equals}, ConverterParameter=split}" />
@@ -133,13 +134,13 @@
                                          IsChecked="{Binding CompareMode, Converter={StaticResource Equals}, ConverterParameter=flip}" />
                         </StackPanel>
                     </Border>
-                    <Border Style="{StaticResource SegmentBar}" HorizontalAlignment="Right">
+                    <Border Style="{StaticResource SegmentBar}" Margin="0,0,0,4">
                         <StackPanel Orientation="Horizontal">
                             <RadioButton x:Name="FitButton" Style="{StaticResource Segment}" GroupName="Zoom" Content="{Binding L[compare.fit]}" IsChecked="True" Checked="Zoom_Changed" />
                             <RadioButton x:Name="ActualButton" Style="{StaticResource Segment}" GroupName="Zoom" Content="{Binding L[compare.actual]}" Checked="Zoom_Changed" />
                         </StackPanel>
                     </Border>
-                </Grid>
+                </WrapPanel>
 
                 <!-- What the selected image's result looks like in numbers -->
                 <StackPanel DockPanel.Dock="Bottom" Margin="14,8,14,12">
@@ -378,20 +379,9 @@
         <!-- Bottom bar -->
         <Border Grid.Row="1" Grid.ColumnSpan="3" Padding="20,12" BorderThickness="0,1,0,0"
                 BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" Background="{DynamicResource LayerFillColorDefaultBrush}">
-            <Grid>
-                <StackPanel VerticalAlignment="Center" Visibility="{Binding HasItems, Converter={StaticResource Visible}}">
-                    <StackPanel Visibility="{Binding IsBusy, Converter={StaticResource Visible}}">
-                        <TextBlock Text="{Binding WorkingText}" FontWeight="SemiBold" />
-                        <ProgressBar Width="260" HorizontalAlignment="Left" Margin="0,6,0,0" Maximum="1" Value="{Binding Progress, Mode=OneWay}" />
-                    </StackPanel>
-                    <StackPanel Orientation="Horizontal" Visibility="{Binding IsBusy, Converter={StaticResource NotVisible}}">
-                        <TextBlock Text="{Binding TotalText}" FontWeight="SemiBold" VerticalAlignment="Center" />
-                        <Border Style="{StaticResource Pill}" Margin="12,0,0,0" Background="{StaticResource BrandSoftBrush}" BorderThickness="0">
-                            <TextBlock Text="{Binding SavedText}" FontWeight="SemiBold" Foreground="{StaticResource BrandPinkBrush}" />
-                        </Border>
-                    </StackPanel>
-                </StackPanel>
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+            <!-- The buttons first, so the totals give way when the window is narrow. -->
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="12,0,0,0">
                     <Button Style="{StaticResource IconButton}" Command="{Binding ToggleSettingsCommand}" ToolTip="{Binding L[toolbar.settings]}" Margin="0,0,10,0">
                         <TextBlock Style="{StaticResource Glyph}" Text="&#xE713;" />
                     </Button>
@@ -404,7 +394,19 @@
                         </StackPanel>
                     </Button>
                 </StackPanel>
-            </Grid>
+                <StackPanel VerticalAlignment="Center" Visibility="{Binding HasItems, Converter={StaticResource Visible}}">
+                    <StackPanel Visibility="{Binding IsBusy, Converter={StaticResource Visible}}">
+                        <TextBlock Text="{Binding WorkingText}" FontWeight="SemiBold" />
+                        <ProgressBar Width="260" HorizontalAlignment="Left" Margin="0,6,0,0" Maximum="1" Value="{Binding Progress, Mode=OneWay}" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Visibility="{Binding IsBusy, Converter={StaticResource NotVisible}}">
+                        <TextBlock Text="{Binding TotalText}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <Border Style="{StaticResource Pill}" Margin="12,0,0,0" Background="{StaticResource BrandSoftBrush}" BorderThickness="0">
+                            <TextBlock Text="{Binding SavedText}" FontWeight="SemiBold" Foreground="{StaticResource BrandPinkBrush}" />
+                        </Border>
+                    </StackPanel>
+                </StackPanel>
+            </DockPanel>
         </Border>
 
         <!-- A note after saving, or about a problem -->

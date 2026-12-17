@@ -249,6 +249,12 @@ public sealed class MainViewModel : Observable
             foreach (var n in new[] { nameof(Location), nameof(Existing), nameof(CompareMode) }) Raise(n);
             RaiseTotals();
             foreach (var i in Items) i.RaiseAll();
+            // A drop-down box clears its choice when it gets a new list, so tell it the choice again once it has.
+            Application.Current?.Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
+            {
+                RaiseSettings();
+                foreach (var n in new[] { nameof(Location), nameof(Existing), nameof(Language) }) Raise(n);
+            });
         }
     }
 

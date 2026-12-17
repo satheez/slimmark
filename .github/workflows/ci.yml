@@ -128,6 +128,12 @@ jobs:
           Get-Content (Join-Path $dir "self-test.log") -Encoding utf8 -ErrorAction SilentlyContinue
           if ($p.ExitCode -ne 0) { throw "Self-test failed with exit code $($p.ExitCode)" }
 
+      # The machine's screen is 1024 × 768, too small for the window the screenshots show.
+      - name: Use a bigger screen for the screenshots
+        shell: pwsh
+        continue-on-error: true
+        run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
+
       - name: Render screenshots
         shell: pwsh
         continue-on-error: true
