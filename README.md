@@ -20,9 +20,85 @@
   <img src="docs/images/mac-split.png" alt="Slimmark on a Mac, comparing a sunrise photo before and after compression" width="900">
 </p>
 
-Drop in photos, screenshots or whole folders. Slimmark compresses them with the best open-source encoders, shows the result next to the original so you can check it, and saves the files where you want. Nothing is uploaded, there's no account, and it works offline.
+## What is Slimmark?
 
-**Contents:** [Screenshots](#screenshots) · [Features](#features) · [Results](#what-to-expect) · [Install](#install) · [How to use it](#how-to-use-it) · [Settings](#settings) · [Command line](#command-line) · [How it works](#how-it-works) · [Privacy](#privacy) · [Good to know](#good-to-know) · [Building](#building-from-source) · [Licence](#licence)
+Photos from phones and cameras are often 5 to 10 MB each. That's too big to email, slow on a website, and it fills up your disk. Slimmark makes them much smaller, often 80 to 95% smaller, while they still look the same.
+
+You drop your pictures on the window, Slimmark shrinks them, you check the result next to the original, and you save. That's all.
+
+- **Free and open source.** No account, no subscription, no adverts.
+- **Private.** Everything happens on your computer. Nothing is uploaded, and it works without the internet.
+- **Safe.** Your original files are never changed unless you ask, and a result is never bigger than the original.
+- **Mac and Windows**, in **English and தமிழ்**.
+
+**Contents:** [Download](#download-and-install) · [How to use it](#how-to-use-it) · [Which settings to pick](#which-settings-should-i-pick) · [Screenshots](#screenshots) · [What to expect](#what-to-expect) · [Questions](#questions) · [All features](#all-features) · [For developers](#for-developers) · [Licence](#licence)
+
+## Download and install
+
+Go to the **[latest release](https://github.com/satheez/slimmark/releases/latest)** and download the file for your computer from **Assets** at the bottom of the page.
+
+### Mac
+
+You need macOS 14 Sonoma or later. It works on both Apple silicon (M1 and later) and Intel Macs.
+
+1. Download **Slimmark-…-mac.zip** and double-click it to unzip it.
+2. Drag **Slimmark** into your **Applications** folder.
+3. Open Slimmark. The first time, your Mac says it can't check the app, because Slimmark isn't registered with Apple's paid developer program. Click **Done** (or **Cancel**).
+4. Open **System Settings > Privacy & Security**, scroll down, and click **Open Anyway** next to Slimmark. Enter your password if asked.
+
+From then on, Slimmark opens like any other app. On macOS 14 you can instead right-click Slimmark in Applications and choose **Open**, then **Open** again.
+
+### Windows
+
+You need Windows 10 or 11, 64-bit. Nothing else needs to be installed.
+
+1. Download **Slimmark-…-windows-x64.zip**.
+2. Right-click it, choose **Extract All**, and pick a folder, such as your Documents or Program Files.
+3. Open **Slimmark.exe** in that folder. To find it again easily, right-click it and choose **Pin to Start**.
+4. If Windows shows "Windows protected your PC", click **More info**, then **Run anyway**. This appears because the app is new and not yet signed.
+
+For **iPhone photos (HEIC)** on Windows, install the free **HEIF Image Extensions** and **HEVC Video Extensions** from the Microsoft Store. To see **AVIF** pictures in the comparison, install **AV1 Video Extension**. Saving AVIF works without it.
+
+## How to use it
+
+<p align="center">
+  <img src="docs/images/mac-empty.png" alt="The empty Slimmark window, ready for images" width="700">
+</p>
+
+1. **Add your pictures.** Drag photos, or a whole folder of them, onto the window. You can also click **Choose images**, or paste a picture you copied.
+2. **Wait a moment.** Slimmark starts straight away. Each picture in the list shows its old size, its new size, and how much smaller it got.
+3. **Check one if you like.** Click a picture in the list. Drag the line across it to compare the original (left) with the smaller one (right). Or choose **Flip** at the top and hold the **Space** bar to see the original, then let go to see the smaller one.
+4. **Save.** Click **Save all**. The smaller copies are saved next to your originals with **-min** at the end of the name, such as `holiday-min.jpg`. Your originals stay as they were.
+
+<p align="center">
+  <img src="docs/images/mac-saved.png" alt="Slimmark after saving, showing how much space was saved" width="700">
+</p>
+
+Want them somewhere else, or as one zip file to send? See [Save the way you want](#save-the-way-you-want).
+
+## Which settings should I pick?
+
+You don't have to change anything: **Balanced** suits most photos. If you're curious:
+
+| Preset | Pick it when | What happens |
+| --- | --- | --- |
+| **Smallest** | Size matters most, such as for email or a slow website | The smallest files. You may see small changes if you look closely. |
+| **Balanced** (the default) | Almost always | Much smaller files that look the same. |
+| **Best quality** | Photos you'll print or edit later | A little bigger, with every detail kept. |
+| **Lossless** | Not a single pixel may change, such as for screenshots of text or medical images | Smaller, but not by as much. |
+
+And for the format (under **Save as**):
+
+| Format | Good for |
+| --- | --- |
+| **Same as the original** (the default) | Everything. Nothing changes for whoever opens the file. |
+| **JPEG** | Photos you'll share anywhere. Every device opens them. |
+| **PNG** | Screenshots, logos and pictures with transparent areas. |
+| **WebP** | Websites. Smaller than JPEG and opens in every modern browser. |
+| **AVIF** | Websites, when you want the very smallest file. Slower to make. |
+| **Auto** | Let Slimmark try each one and keep the smallest that still looks the same. |
+
+Under **Target size** you can also ask for "at most 500 KB", for a form or a site with a size limit, and Slimmark finds the best quality that fits.
 
 ## Screenshots
 
@@ -47,7 +123,40 @@ Drop in photos, screenshots or whole folders. Slimmark compresses them with the 
 
 The pictures in these screenshots are drawn by [`scripts/make-samples.py`](scripts/make-samples.py) and live in [`docs/samples`](docs/samples), so you can try them yourself. The screenshots are made by the apps themselves on GitHub's Mac and Windows machines, every time the app is built.
 
-## Features
+## What to expect
+
+These are real results on the sample pictures in [`docs/samples`](docs/samples), with the Balanced preset and the same format as the original:
+
+| Picture | Original | Slimmark | Smaller by | Score |
+| --- | ---: | ---: | ---: | ---: |
+| Sunrise over the hills (JPEG, 3600 × 2400) | 6.7 MB | 329 KB | 95% | 91 |
+| Lake at dusk (JPEG, 3200 × 2133) | 6.1 MB | 396 KB | 94% | 91 |
+| City at night (JPEG, 3000 × 2000) | 6.2 MB | 628 KB | 90% | 93 |
+| Dashboard screenshot (PNG, 2400 × 1500) | 103 KB | 49 KB | 52% | 100 |
+| Team logo (PNG with transparency, 1400 × 1400) | 54 KB | 8 KB | 85% | 100 |
+| **All five** | **19.2 MB** | **1.4 MB** | **93%** | |
+
+Your own photos will differ. Photos straight from a camera or a phone usually shrink the most, and images that were already compressed shrink less.
+
+## Questions
+
+**Is it really free?** Yes. Slimmark is open source under the MIT licence. There's no paid version, no account and no adverts.
+
+**Are my pictures uploaded anywhere?** No. Slimmark never connects to the internet. Everything happens on your computer, and it works offline.
+
+**Will my photos look worse?** With the Balanced preset, almost always not in a way you can see. Every result gets a score: around 90 or more looks the same as the original to most people, and around 70 is still good for the web. Compare any picture before you save it, and if you're unsure, choose Best quality.
+
+**Does it change or delete my originals?** No. It saves new copies with -min at the end of the name. Only **Replace originals** touches them, and even then the originals go to the Trash or Recycle Bin, so you can get them back.
+
+**What about photo details, such as where a photo was taken?** They're removed by default, which keeps your location private when you share a photo. You can keep the author and copyright, or keep everything, under **Photo details**.
+
+**Why did one picture hardly get smaller?** It was probably compressed well already, such as a picture saved from a website. If a result would be bigger than the original, Slimmark keeps the original.
+
+**Why does my Mac or Windows warn me the first time?** Apple and Microsoft show a warning for apps that aren't signed with a paid developer certificate. Slimmark is safe to open, and its code is all here to read. The steps under [Download and install](#download-and-install) get you past the warning once.
+
+**How many pictures at once?** Up to 1,000 at a time, each up to 250 MB and 100 megapixels. Slimmark works on several at once, using all but one of your processor's cores.
+
+## All features
 
 ### Add images any way you like
 
@@ -97,39 +206,6 @@ Save as the **same format** as the original, pick a format for everything, or le
 - **Copy** one result to paste it into a chat or a document.
 - **Never bigger:** if a result would be bigger than the original, Slimmark keeps the original.
 
-## What to expect
-
-These are real results on the sample pictures in [`docs/samples`](docs/samples), with the Balanced preset and the same format as the original:
-
-| Picture | Original | Slimmark | Smaller by | Score |
-| --- | ---: | ---: | ---: | ---: |
-| Sunrise over the hills (JPEG, 3600 × 2400) | 6.7 MB | 329 KB | 95% | 91 |
-| Lake at dusk (JPEG, 3200 × 2133) | 6.1 MB | 396 KB | 94% | 91 |
-| City at night (JPEG, 3000 × 2000) | 6.2 MB | 628 KB | 90% | 93 |
-| Dashboard screenshot (PNG, 2400 × 1500) | 103 KB | 49 KB | 52% | 100 |
-| Team logo (PNG with transparency, 1400 × 1400) | 54 KB | 8 KB | 85% | 100 |
-| **All five** | **19.2 MB** | **1.4 MB** | **93%** | |
-
-Your own photos will differ. Photos straight from a camera or a phone usually shrink the most, and images that were already compressed shrink less.
-
-## Install
-
-Slimmark hasn't had its first release yet. Until then, build it from source (see [below](#building-from-source)), or sign in to GitHub and download the `slimmark-mac` or `slimmark-windows` zip from the newest successful run under [Actions](https://github.com/satheez/slimmark/actions/workflows/ci.yml).
-
-**Mac:** macOS 14 Sonoma or later, on Apple silicon or Intel. Unzip, then drag **Slimmark** to Applications. The app isn't notarised by Apple yet, so the first time, right-click it, choose **Open**, then **Open** again.
-
-**Windows:** Windows 10 or 11, 64-bit. Unzip and run **Slimmark.exe**. Nothing else is needed. If SmartScreen warns you, choose **More info**, then **Run anyway**.
-
-- To open **HEIC** photos on Windows, install **HEIF Image Extensions** and **HEVC Video Extensions** from the Microsoft Store.
-- To see **AVIF** pictures in the comparison on Windows, install **AV1 Video Extension**. Saving AVIF works without it.
-
-## How to use it
-
-1. Drop your images on the window.
-2. Pick a preset on the right. Balanced is a good start.
-3. Click an image in the list to compare it with the original. Drag the line, or hold Space.
-4. Press **Save all**.
-
 ### Keyboard shortcuts
 
 | | Mac | Windows |
@@ -142,7 +218,7 @@ Slimmark hasn't had its first release yet. Until then, build it from source (see
 | See the original (Flip view) | Hold Space | Hold Space |
 | Remove from the list | Delete | Delete |
 
-## Settings
+### Every setting
 
 | Setting | What it does |
 | --- | --- |
@@ -161,7 +237,19 @@ Slimmark hasn't had its first release yet. Until then, build it from source (see
 | Saving | Where to save, the suffix, what to do with files that exist, keeping sub-folders, and showing the files when done. |
 | Language | System, English or Tamil. |
 
-## Command line
+### Limits
+
+- Files up to 250 MB and 100 megapixels each.
+- Photo details are kept in JPEG and AVIF results only.
+- Colour profiles can be kept in JPEG and PNG results; other formats are converted to sRGB.
+- Only the first frame of an animated GIF is kept.
+- AVIF takes longer to make than the other formats, especially at the higher effort settings.
+
+## For developers
+
+Everything below is for people who want to build Slimmark, script it, or see how it works.
+
+### Command line
 
 The engine also comes as a small command-line tool, handy for scripts and for testing:
 
@@ -173,7 +261,7 @@ cargo run --release -p slimmark-cli -- bench docs/samples
 
 Options: `--out <folder>`, `--format <same|jpeg|png|webp|avif|auto>`, `--quality <1-100>`, `--lossless`, `--target-kb <n>`, `--max <pixels>`, and `--settings '<json>'` for anything else. `bench` compresses without saving and prints the sizes, scores and times.
 
-## How it works
+### How it works
 
 Both apps share one engine, written in Rust, so the same settings make the same files on a Mac and on Windows.
 
@@ -191,19 +279,7 @@ Both apps share one engine, written in Rust, so the same settings make the same 
 - Presets, limits, text in both languages and test cases live in [`shared/`](shared), and both apps test against the same cases, so they can't drift apart.
 - Every build runs the engine's tests and a **self-test** in each app on GitHub's Mac and Windows machines: it makes test images, compresses them in every format, and checks the results.
 
-## Privacy
-
-Slimmark never connects to the internet. Your images stay on your computer, it has no account, no analytics and no ads. Photo details such as the camera's location are removed by default.
-
-## Good to know
-
-- Files up to 250 MB and 100 megapixels each.
-- Photo details are kept in JPEG and AVIF results only.
-- Colour profiles can be kept in JPEG and PNG results; other formats are converted to sRGB.
-- Only the first frame of an animated GIF is kept.
-- AVIF takes longer to make than the other formats, especially at the higher effort settings.
-
-## Building from source
+### Building from source
 
 You need [Rust](https://rustup.rs) and [NASM](https://www.nasm.us).
 
