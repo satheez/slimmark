@@ -63,6 +63,31 @@ public static class Pictures
             return null;
         }
     }
+
+    /// <summary>Like <see cref="Load"/>, but when Windows can't read the file (WebP without the Store extension),
+    /// the engine turns it into a PNG in the work folder for the screen. Runs off the UI thread.</summary>
+    public static BitmapSource? Preview(string? path, string workDir)
+    {
+        if (Load(path) is { } picture) return picture;
+        if (path == null || !File.Exists(path)) return null;
+        try
+        {
+            var png = Path.Combine(workDir, "preview-" + Convert.ToHexString(System.Security.Cryptography.SHA1.HashData(
+                System.Text.Encoding.UTF8.GetBytes(path + File.GetLastWriteTimeUtc(path).Ticks))) + ".png");
+            if (!File.Exists(png))
+            {
+                var settings = new EngineSettings { Format = "png", Mode = "lossless", KeepOriginalIfLarger = false, Metadata = "remove" };
+                settings.Png.Level = 1;
+                var result = Engine.Compress(new CompressRequest(path, null, png, settings, Score: false));
+                if (!result.Ok) return null;
+            }
+            return Load(png);
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
 }
 
 /// <summary>One compression, run off the UI thread. Writes into the app's work folder.</summary>

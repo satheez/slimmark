@@ -83,7 +83,8 @@ public partial class MainWindow : Window
         var outputPath = item.IsFinished ? item.Output : null;
         var needOriginal = original == null;
         var current = original;
-        Task.Run(() => (needOriginal ? Pictures.Load(originalPath) ?? Pictures.Load(item.Path) : current, Pictures.Load(outputPath)))
+        var work = model?.WorkDir ?? System.IO.Path.GetTempPath();
+        Task.Run(() => (needOriginal ? Pictures.Load(originalPath) ?? Pictures.Preview(item.Path, work) : current, Pictures.Preview(outputPath, work)))
             .ContinueWith(t => Apply(ticket, t.Result.Item1, t.Result.Item2), TaskScheduler.FromCurrentSynchronizationContext());
     }
 

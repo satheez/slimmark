@@ -10,7 +10,16 @@ using Slimmark.Core;
 
 namespace Slimmark;
 
-public sealed record Choice(string Id, string Label);
+/// <summary>One entry of a drop-down box. The lists are made once and only their labels change with the
+/// language, because a drop-down box that gets a new list forgets which entry was chosen.</summary>
+public sealed class Choice(string id, string? key, string label = "") : Observable
+{
+    string label = label;
+    public string Id { get; } = id;
+    /// <summary>The text's key, or null for a label that is the same in every language.</summary>
+    public string? Key { get; } = key;
+    public string Label { get => label; set => Set(ref label, value); }
+}
 
 public sealed class MainViewModel : Observable
 {
@@ -180,7 +189,7 @@ public sealed class MainViewModel : Observable
         set { if (value != null && Files.Find(value) is { } preset) Settings = preset.Apply(settings); }
     }
     public string PresetTitle => T("settings.preset") + (PresetId == null ? " · " + T("preset.custom") : "");
-    public List<Choice> PresetChoices => Files.Presets.Select(p => new Choice(p.Id, T("preset." + p.Id))).ToList();
+    public List<Choice> PresetChoices => List(Files.Presets.Select(p => (p.Id, (string?)("preset." + p.Id), (string?)null)).ToArray());
 
     public bool IsLossy { get => !settings.IsLossless; set => Change(s => s.Mode = value ? "lossy" : "lossless"); }
     public bool IsLossless { get => settings.IsLossless; set { if (value) IsLossy = false; } }
@@ -249,36 +258,42 @@ public sealed class MainViewModel : Observable
             foreach (var n in new[] { nameof(Location), nameof(Existing), nameof(CompareMode) }) Raise(n);
             RaiseTotals();
             foreach (var i in Items) i.RaiseAll();
-            // A drop-down box clears its choice when it gets a new list, so tell it the choice again once it has.
-            Application.Current?.Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
-            {
-                RaiseSettings();
-                foreach (var n in new[] { nameof(Location), nameof(Existing), nameof(Language) }) Raise(n);
-            });
         }
     }
 
     // The lists for the drop-down boxes, in the current language.
-    List<Choice> C(params (string Id, string Key)[] items) => items.Select(i => new Choice(i.Id, T(i.Key))).ToList();
-    public List<Choice> FormatChoices => C(("same", "format.same"), ("jpeg", "format.jpeg"), ("png", "format.png"),
-                                           ("webp", "format.webp"), ("avif", "format.avif"), ("auto", "format.auto"));
-    public List<Choice> TargetChoices => C(("off", "target.off"), ("size", "target.size"), ("reduction", "target.reduction"));
-    public List<Choice> ResizeChoices => C(("off", "resize.off"), ("fit", "resize.fit"), ("percent", "resize.percent"));
-    public List<Choice> MetadataChoices => C(("remove", "metadata.remove"), ("copyright", "metadata.copyright"), ("keep", "metadata.keep"));
-    public List<Choice> ColorChoices => C(("srgb", "color.srgb"), ("keep", "color.keep"));
-    public List<Choice> ChromaChoices => C(("420", "chroma.420"), ("422", "chroma.422"), ("444", "chroma.444"));
-    public List<Choice> PngColorChoices => [new("0", T("png.colorsAuto")), new("256", "256"), new("128", "128"), new("64", "64"), new("32", "32"), new("16", "16")];
-    public List<Choice> LocationChoices => C(("same", "location.same"), ("folder", "location.folder"), ("ask", "location.ask"));
-    public List<Choice> ExistingChoices => C(("number", "existing.number"), ("replace", "existing.replace"), ("skip", "existing.skip"));
-    public List<Choice> LanguageChoices => [new("system", T("language.system")), new("en", "English"), new("ta", "தமிழ்")];
-    public List<Choice> CompareChoices => C(("split", "compare.split"), ("side", "compare.sideBySide"), ("flip", "compare.flip"));
+    readonly Dictionary<string, List<Choice>> lists = [];
+
+    List<Choice> List((string Id, string? Key, string? Fixed)[] items, [System.Runtime.CompilerServices.CallerMemberName] string name = "")
+    {
+        if (!lists.TryGetValue(name, out var list))
+        {
+            list = items.Select(i => new Choice(i.Id, i.Key, i.Key == null ? i.Fixed ?? i.Id : T(i.Key))).ToList();
+            lists[name] = list;
+        }
+        return list;
+    }
+
+    List<Choice> C((string Id, string Key)[] items, [System.Runtime.CompilerServices.CallerMemberName] string name = "") =>
+        List(items.Select(i => (i.Id, (string?)i.Key, (string?)null)).ToArray(), name);
+    public List<Choice> FormatChoices => C([("same", "format.same"), ("jpeg", "format.jpeg"), ("png", "format.png"),
+                                           ("webp", "format.webp"), ("avif", "format.avif"), ("auto", "format.auto")]);
+    public List<Choice> TargetChoices => C([("off", "target.off"), ("size", "target.size"), ("reduction", "target.reduction")]);
+    public List<Choice> ResizeChoices => C([("off", "resize.off"), ("fit", "resize.fit"), ("percent", "resize.percent")]);
+    public List<Choice> MetadataChoices => C([("remove", "metadata.remove"), ("copyright", "metadata.copyright"), ("keep", "metadata.keep")]);
+    public List<Choice> ColorChoices => C([("srgb", "color.srgb"), ("keep", "color.keep")]);
+    public List<Choice> ChromaChoices => C([("420", "chroma.420"), ("422", "chroma.422"), ("444", "chroma.444")]);
+    public List<Choice> PngColorChoices => List([("0", "png.colorsAuto", null), ("256", null, "256"), ("128", null, "128"), ("64", null, "64"), ("32", null, "32"), ("16", null, "16")]);
+    public List<Choice> LocationChoices => C([("same", "location.same"), ("folder", "location.folder"), ("ask", "location.ask")]);
+    public List<Choice> ExistingChoices => C([("number", "existing.number"), ("replace", "existing.replace"), ("skip", "existing.skip")]);
+    public List<Choice> LanguageChoices => List([("system", "language.system", null), ("en", null, "English"), ("ta", null, "தமிழ்")]);
+    public List<Choice> CompareChoices => C([("split", "compare.split"), ("side", "compare.sideBySide"), ("flip", "compare.flip")]);
 
     void RaiseChoices()
     {
-        foreach (var n in new[] { nameof(PresetChoices), nameof(FormatChoices), nameof(TargetChoices), nameof(ResizeChoices),
-                                  nameof(MetadataChoices), nameof(ColorChoices), nameof(ChromaChoices), nameof(PngColorChoices),
-                                  nameof(LocationChoices), nameof(ExistingChoices), nameof(LanguageChoices), nameof(CompareChoices),
-                                  nameof(FolderText), nameof(ShowSavedLabel), nameof(RevealLabel), nameof(PresetTitle), nameof(EngineText) })
+        foreach (var c in lists.Values.SelectMany(l => l))
+            if (c.Key != null) c.Label = T(c.Key);
+        foreach (var n in new[] { nameof(FolderText), nameof(ShowSavedLabel), nameof(RevealLabel), nameof(PresetTitle), nameof(EngineText) })
             Raise(n);
     }
 
