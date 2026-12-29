@@ -10,6 +10,10 @@
 </p>
 
 <p align="center">
+  Website: <a href="https://satheez.dev/apps/slimmark/">https://satheez.dev/apps/slimmark/</a>
+</p>
+
+<p align="center">
   <a href="https://github.com/satheez/slimmark/actions/workflows/ci.yml"><img src="https://github.com/satheez/slimmark/actions/workflows/ci.yml/badge.svg" alt="Build"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-5B21B6.svg" alt="Licence: MIT"></a>
   <img src="https://img.shields.io/badge/macOS-14%2B-DB2777.svg" alt="macOS 14 or later">
